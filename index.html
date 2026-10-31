@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ημερολόγιο ύλης</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2F4C8C">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ημερολόγιο">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&display=swap">
+<style>
+:root{--bg:#E3E5E9;--surface:#FFFFFF;--ink:#23272D;--muted:#666C75;--line:#CBD0D7;--accent:#B85C1E;--on-accent:#FFFFFF;--danger:#A3202F;--strip1:#2F4C8C;--strip2:#6C93D6;
+--serif:'Noto Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;--sans:'Noto Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17191C;--surface:#24272B;--ink:#EEF0F2;--muted:#A5ABB3;--line:#363A40;--accent:#F0A265;--on-accent:#2A1608;--danger:#F28B82;--strip1:#8FAEE8;--strip2:#3A5BA0;color-scheme:dark}}
+:root[data-theme="dark"]{--strip1:#8FAEE8;--strip2:#3A5BA0;--bg:#17191C;--surface:#24272B;--ink:#EEF0F2;--muted:#A5ABB3;--line:#363A40;--accent:#F0A265;--on-accent:#2A1608;--danger:#F28B82;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans);padding-bottom:96px}
+main{max-width:640px;margin:0 auto;padding:16px}
+.strip{height:10px;border-radius:99px;background:linear-gradient(90deg,var(--strip1),var(--strip2));margin:0 0 4px}
+h1{font:700 26px/1.2 var(--serif);margin:8px 0 14px}
+input,select,textarea,button{font:inherit;color:inherit}
+input,select,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+textarea{min-height:140px;resize:vertical}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
+.chips{display:flex;gap:0;padding:6px 0 0;border-bottom:1px solid var(--line);margin-bottom:12px}
+.chip{flex:1 1 0;min-width:0;padding:12px 2px;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;border-radius:0;background:none;cursor:pointer;font-size:14px;font-weight:600;color:var(--muted);text-align:center;white-space:nowrap}
+@media(max-width:380px){.chip{font-size:13px}}
+.chip[aria-pressed=true]{color:var(--accent);border-bottom-color:var(--accent);background:none}
+.entry{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:6px;padding:12px 14px;margin-bottom:10px;cursor:pointer}
+.entry h3{font:700 16px/1.3 var(--serif);margin:0}
+.meta{color:var(--muted);font-size:14px;margin-top:2px}
+.body{margin:8px 0 0;white-space:pre-wrap}
+.hw{margin-top:8px;font-size:14px;color:var(--muted);font-weight:700}
+.btn{width:100%;padding:13px;border:0;border-radius:8px;background:var(--accent);color:var(--on-accent);font-weight:600;cursor:pointer}
+.link{background:none;border:0;padding:10px;cursor:pointer;font-size:15px;color:var(--muted)}
+.link.del{color:var(--danger)}
+.fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));width:56px;height:56px;border-radius:50%;border:0;background:var(--accent);color:var(--on-accent);font-size:30px;line-height:1;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.25)}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:20}
+.sheet.open{display:flex}
+.sheet form{background:var(--bg);width:100%;max-width:640px;margin:0 auto;border-radius:14px 14px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));display:grid;gap:10px;max-height:92%;overflow:auto}
+.empty{text-align:center;color:var(--muted);padding:40px 12px}
+#list.grid{display:grid;grid-template-columns:1fr;gap:10px;align-items:stretch}
+#list.grid .entry{margin-bottom:0;min-width:0;overflow-wrap:anywhere}
+#list.grid .empty{grid-column:1/-1}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.top .link{font-size:14px;padding:6px 10px;border:1px solid var(--line);border-radius:99px;background:var(--surface)}
+.alt{display:block;text-align:center;padding:13px;border:1px solid var(--accent);border-radius:8px;color:var(--accent);font-weight:600;cursor:pointer}
+#bm{font-size:14px;color:var(--muted);margin:0}
+#bt{min-height:100px;font-size:12px}
+.task{display:flex;align-items:center;justify-content:space-between;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:2px 6px 2px 12px;margin-bottom:8px}
+.tx{flex:1;padding:12px 10px;cursor:pointer;word-break:break-word}
+.task input{width:22px;height:22px;padding:0;flex:none}
+.task.done span{text-decoration:line-through;color:var(--muted)}
+.nt{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:6px;padding:12px 14px;margin-bottom:10px;cursor:pointer;overflow-wrap:anywhere}
+.nt .meta{margin:0}
+.nt .due{font-size:14px;font-weight:700;color:var(--accent)}
+.nt.late{opacity:.6}
+.nt.late .due{color:var(--muted)}
+.sch table{width:100%;border-collapse:separate;border-spacing:3px;table-layout:fixed}
+.sch th{font-size:13px;font-weight:600;color:var(--muted);padding:4px 0;text-align:center}
+.sch th:first-child{width:42px}
+.sch td{padding:0}
+.sch select{appearance:none;-webkit-appearance:none;padding:13px 0;text-align:center;text-align-last:center;font-size:14px;border-radius:6px;background:var(--surface);cursor:pointer}
+.sch select.on{background:color-mix(in srgb,var(--accent) 18%,var(--surface));border-color:var(--accent);font-weight:600}
+.sch+.meta{margin:10px 2px 0}
+.dn{font-weight:400;font-size:11px}
+.dayb{background:none;border:0;width:100%;padding:8px 0;font:inherit;font-weight:600;color:var(--muted);cursor:pointer;border-radius:6px}
+.dayb.today:not(.sel){color:var(--accent)}
+.dayb.sel{background:var(--accent);color:var(--on-accent)}
+.ls-h{font:700 17px/1.3 var(--serif);margin:20px 2px 8px}
+.lesson{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:6px;padding:12px 14px;margin-bottom:8px;cursor:pointer}
+.lesson small{color:var(--muted);font-size:14px}
+.lesson.done small{color:var(--accent);font-weight:600}
+.lesson{flex-wrap:wrap}
+.lesson.now{background:color-mix(in srgb,var(--accent) 14%,var(--surface))}
+.nowb{font-style:normal;font-size:12px;font-weight:700;background:var(--accent);color:var(--on-accent);border-radius:10px;padding:2px 8px;margin-left:8px}
+.prev{flex-basis:100%;font-size:14px;color:var(--muted);line-height:1.35}
+.sch th.nowc{color:var(--accent)}
+.nowcell{outline:2px solid var(--accent);outline-offset:1px}
+.ls-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:20px}
+.ls-top .ls-h{margin:0}
+.evbtn{background:none;border:1px solid var(--line);color:var(--accent);border-radius:99px;padding:6px 12px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.evb{background:color-mix(in srgb,var(--accent) 14%,var(--surface));border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:6px;padding:12px 14px;margin:10px 0}
+.evb small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.evd{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-left:3px;vertical-align:middle}
+.dayb.sel .evd{background:var(--on-accent)}
+.evrow select{opacity:.45}
+.off{opacity:.55}
+.evcell{width:100%;padding:13px 6px;border:1px solid var(--accent);border-radius:6px;background:color-mix(in srgb,var(--accent) 18%,var(--surface));color:var(--ink);font:inherit;font-weight:600;font-size:14px;cursor:pointer;text-align:center}
+.chk{display:flex;align-items:center;gap:10px;font-size:15px}
+.chk input{width:auto}
+.exbtn{background:none;border:1px dashed var(--line);color:var(--accent);border-radius:99px;padding:5px 10px;font-size:13px;font-weight:600;cursor:pointer;margin-top:8px}
+.exline{display:block;width:100%;text-align:left;background:color-mix(in srgb,var(--accent) 14%,var(--surface));border:0;border-left:3px solid var(--accent);border-radius:4px;padding:8px 10px;margin-top:8px;font-size:14px;font-weight:600;cursor:pointer}
+.auth{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px}
+.auth[hidden]{display:none}
+.auth form{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px 18px;width:100%;max-width:380px;display:grid;gap:10px}
+.auth img{width:72px;height:72px;margin:0 auto;border-radius:16px}
+.auth h1{text-align:center;margin:4px 0}
+#amsg{margin:0;font-size:14px;color:var(--danger);min-height:18px;text-align:center}
+</style>
+</head>
+<body>
+<main>
+  <div class="strip" aria-hidden="true"></div>
+  <div class="top"><h1>Ημερολόγιο ύλης</h1><button class="link" id="bk">Αντίγραφο ασφαλείας</button></div>
+  <div class="strip" aria-hidden="true"></div>
+  <div class="chips" id="fc"></div>
+  <div id="list"></div>
+</main>
+<button class="fab" id="add" aria-label="Νέα καταχώριση">+</button>
+<div class="sheet" id="sheet">
+  <form id="f">
+    <h1 id="ft" style="margin:0">Νέα καταχώριση</h1>
+    <div class="row">
+      <input type="date" id="d" required aria-label="Ημερομηνία">
+      <select id="c" required aria-label="Τμήμα"></select>
+    </div>
+    <input type="text" id="cn" placeholder="Όνομα τμήματος (π.χ. Β2)" hidden>
+    <button type="button" class="alt" id="ub" style="padding:9px;background:none;width:100%">Υπογράμμιση επιλεγμένου κειμένου</button>
+    <textarea id="b" placeholder="Τι διδάχθηκε σήμερα;" required></textarea>
+    <input type="text" id="h" placeholder="Εργασία για το σπίτι (προαιρετικά)">
+    <button class="btn" type="submit">Αποθήκευση</button>
+    <button class="link del hide" type="button" id="del" hidden>Διαγραφή καταχώρισης</button>
+    <button class="link" type="button" id="cancel">Ακύρωση</button>
+  </form>
+</div>
+<div class="sheet" id="tsheet">
+  <form id="tf">
+    <h1 id="tht" style="margin:0">Νέο task</h1>
+    <input type="text" id="tt" placeholder="Τι πρέπει να γίνει;" required aria-label="Νέο task">
+    <button class="btn" type="submit">Αποθήκευση</button>
+    <button class="link" type="button" id="tcancel">Ακύρωση</button>
+  </form>
+</div>
+<div class="sheet" id="xsheet">
+  <form id="xf">
+    <h1 id="xht" style="margin:0">Διαγώνισμα</h1>
+    <label for="xd" style="font-size:14px;color:var(--muted)">Ημερομηνία διαγωνίσματος</label>
+    <input type="date" id="xd" required>
+    <input id="xn" placeholder="Υλη ή σημείωση (προαιρετικά)">
+    <button class="btn" type="submit">Αποθήκευση</button>
+    <button class="link del" type="button" id="xdel" hidden>Αφαίρεση διαγωνίσματος</button>
+    <button class="link" type="button" id="xcancel">Ακύρωση</button>
+  </form>
+</div>
+<div class="sheet" id="esheet">
+  <form id="ef">
+    <h1 id="eht" style="margin:0">Σήμανση μέρας</h1>
+    <select id="et"><option>Εκδρομή</option><option>Γιορτή</option><option>Αργία</option><option>Άλλο</option></select>
+    <input id="en" placeholder="Λεπτομέρεια (προαιρετικά)">
+    <label class="chk"><input type="checkbox" id="ew"> Για όλη την εβδομάδα (Δευ–Παρ)</label>
+    <button class="btn" type="submit">Αποθήκευση</button>
+    <button class="link del" type="button" id="edel" hidden>Αφαίρεση σήμανσης</button>
+    <button class="link" type="button" id="ecancel">Ακύρωση</button>
+  </form>
+</div>
+<div class="sheet" id="nsheet">
+  <form id="nf">
+    <h1 id="nht" style="margin:0">Νέα εργασία</h1>
+    <textarea id="ntx" placeholder="Περιγραφή εργασίας…" required></textarea>
+    <label for="ndue" style="font-size:14px;color:var(--muted)">Καταληκτική ημερομηνία (προαιρετικά)</label>
+    <input type="date" id="ndue">
+    <button class="btn" type="submit">Αποθήκευση</button>
+    <button class="link del" type="button" id="ndel" hidden>Διαγραφή εργασίας</button>
+    <button class="link" type="button" id="ncancel">Ακύρωση</button>
+  </form>
+</div>
+<div class="sheet" id="bsheet">
+  <form onsubmit="return false">
+    <h1 style="margin:0">Αντίγραφο ασφαλείας</h1>
+    <p id="sy" style="margin:0;font-size:14px;color:var(--muted)">Συγχρονισμός: έλεγχος…</p>
+    <p id="bm">Κράτα αντίγραφο των καταχωρίσεων σε αρχείο, ώστε να μην χαθούν αν καθαριστεί ο browser.</p>
+    <button class="btn" type="button" id="bdl">Λήψη αντιγράφου</button>
+    <label class="alt">Επαναφορά από αρχείο<input type="file" accept=".json,application/json" id="br" hidden></label>
+    <textarea id="bt" hidden readonly></textarea>
+    <p id="who" style="margin:0;font-size:14px;color:var(--muted)"></p>
+    <button class="link del" type="button" id="lo" hidden>Αποσύνδεση</button>
+    <button class="link" type="button" id="li" hidden>Σύνδεση για συγχρονισμό</button>
+    <button class="link" type="button" id="bcancel">Κλείσιμο</button>
+  </form>
+</div>
+<div class="auth" id="auth" hidden>
+  <form id="af">
+    <img src="icon-192.png" alt="">
+    <h1>Ημερολόγιο ύλης</h1>
+    <p style="margin:0;text-align:center;color:var(--muted);font-size:14px">Συνδέσου για να συγχρονίζονται τα δεδομένα σου σε όλες τις συσκευές.</p>
+    <input type="email" id="aem" placeholder="Email" autocomplete="username" required>
+    <input type="password" id="apw" placeholder="Κωδικός (τουλάχιστον 6 χαρακτήρες)" autocomplete="current-password" required>
+    <p id="amsg" role="alert"></p>
+    <button class="btn" type="submit" id="asi">Σύνδεση</button>
+    <button class="alt" type="button" id="acr" style="background:none">Δημιουργία λογαριασμού</button>
+    <button class="link" type="button" id="ask">Χρήση χωρίς λογαριασμό</button>
+  </form>
+</div>
+<script>
+const KEY='imerologio-ylis-v1';
+let items=[],fc='P',query='',editId=null;
+try{items=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){items=[]}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e){}push()}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const norm=c=>c.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/B/g,'Β');
+const uniq=k=>[...new Set(items.map(i=>i[k]).filter(Boolean))].sort();
+const today=()=>{const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
+const fmt=d=>{try{return new Date(d+'T12:00:00').toLocaleDateString('el-GR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}catch(e){return d}};
+
+function render(){
+  const cls=uniq('cls');
+  $('fc').innerHTML=[['P','Πρόγραμμα'],['Β','Β΄ τάξη'],['Γ','Γ΄ τάξη'],['N','Εργασίες']].map(([v,l])=>`<button class="chip" aria-pressed="${v===fc}" data-v="${esc(v)}">${esc(l)}</button>`).join('');
+  $('list').classList.toggle('grid',fc!=='T'&&fc!=='N'&&fc!=='P');$('add').hidden=fc==='P';
+  if(fc==='T'){renderTasks();return}
+  if(fc==='N'){renderNotes();return}
+  if(fc==='P'){renderSched();return}
+  const q=query.toLowerCase();
+  const list=items.filter(i=>(fc==='all'||norm(i.cls).includes(fc))&&(i.body+' '+i.homework).toLowerCase().includes(q))
+    .sort((a,b)=>a.cls.localeCompare(b.cls,'el',{numeric:true})||b.date.localeCompare(a.date)||b.id-a.id);
+  $('list').innerHTML=list.length?list.map(i=>`
+    <article class="entry" data-id="${i.id}" tabindex="0">
+      <h3>${esc(i.cls)}</h3>
+      <div class="meta">${esc(fmt(i.date))}</div>
+      <p class="body">${fmtBody(i.body)}</p>
+      ${i.homework?`<div class="hw">Εργασία: ${esc(i.homework)}</div>`:''}
+      ${examBlock(i,list)}
+    </article>`).join(''):`<div class="empty">${items.length?'Καμία καταχώριση δεν ταιριάζει.':'Δεν υπάρχει ακόμα καταχώριση. Πάτα το + για να γράψεις την ύλη της μέρας.'}</div>`;
+}
+$('fc').onclick=e=>{const b=e.target.closest('.chip');if(b){fc=b.dataset.v;render()}};
+$('c').onchange=()=>{const n=$('c').value==='__new';$('cn').hidden=!n;$('cn').required=n;if(n)$('cn').focus()};
+function openSheet(it){
+  editId=it?it.id:null;
+  $('f').reset();
+  const cls=uniq('cls');
+  $('c').innerHTML='<option value="" disabled selected>Διάλεξε τμήμα</option>'+cls.map(c=>`<option>${esc(c)}</option>`).join('')+'<option value="__new">+ Νέο τμήμα…</option>';
+  $('cn').hidden=true;$('cn').required=false;
+  $('ft').textContent=it?'Επεξεργασία':'Νέα καταχώριση';
+  $('d').value=it?it.date:today();
+  if(it){$('c').value=it.cls;$('b').value=it.body;$('h').value=it.homework}
+  else{const m=cls.find(c=>norm(c).includes(fc));if(m)$('c').value=m;else if(!cls.length)$('c').value='__new';$('c').onchange()}
+  $('del').hidden=!it;
+  $('sheet').classList.add('open');
+  (it?$('b'):$('c')).focus();
+}
+$('add').onclick=()=>{if(fc==='T')openTask(null);else if(fc==='N')openNote(null);else openSheet(null)};
+$('cancel').onclick=()=>$('sheet').classList.remove('open');
+$('sheet').onclick=e=>{if(e.target===$('sheet'))$('sheet').classList.remove('open')};
+$('list').onclick=e=>{const x=e.target.closest('[data-ex]');if(x){openExam(x.dataset.ex);return}const a=e.target.closest('.entry');if(a)openSheet(items.find(i=>i.id==a.dataset.id))};
+$('list').onkeydown=e=>{if(e.key==='Enter'){if(e.target.closest('[data-ex]'))return;const a=e.target.closest('.entry');if(a)openSheet(items.find(i=>i.id==a.dataset.id))}};
+$('del').onclick=()=>askDel($('del'),'Διαγραφή καταχώρισης',()=>{items=items.filter(i=>i.id!==editId);save();$('sheet').classList.remove('open');render()});
+$('f').onsubmit=e=>{
+  e.preventDefault();
+  const rec={date:$('d').value,cls:($('c').value==='__new'?$('cn').value:$('c').value).trim(),body:$('b').value.trim(),homework:$('h').value.trim()};
+  if(editId){const it=items.find(i=>i.id===editId);Object.assign(it,rec)}
+  else items.push({id:Date.now(),...rec});
+  save();$('sheet').classList.remove('open');render();
+};
+let tasks=[];
+try{tasks=JSON.parse(localStorage.getItem('imerologio-tasks-v1')||'[]')}catch(e){tasks=[]}
+function saveTasks(){try{localStorage.setItem('imerologio-tasks-v1',JSON.stringify(tasks))}catch(e){}push()}
+function renderTasks(){
+  const rows=[...tasks.filter(t=>!t.done),...tasks.filter(t=>t.done)];
+  $('list').innerHTML=(rows.length?rows.map(t=>`<div class="task${t.done?' done':''}"><input type="checkbox" data-t="${t.id}"${t.done?' checked':''} aria-label="Ολοκληρώθηκε"><span class="tx" data-te="${t.id}">${esc(t.text)}</span><button class="link del" data-td="${t.id}" aria-label="Διαγραφή">✕</button></div>`).join(''):'<div class="empty">Δεν υπάρχει κανένα task ακόμα.</div>');
+}
+function fmtBody(s){return esc(s).replace(/__([\s\S]+?)__/g,'<u>$1</u>')}
+$('ub').addEventListener('mousedown',e=>e.preventDefault());
+$('ub').onclick=()=>{
+  const t=$('b'),a=t.selectionStart,z=t.selectionEnd,v=t.value,s=v.slice(a,z);
+  if(a===z){
+    $('ub').textContent='Επίλεξε πρώτα μια φράση';
+    setTimeout(()=>{$('ub').textContent='Υπογράμμιση επιλεγμένου κειμένου'},2000);
+    return;
+  }
+  if(v.slice(a-2,a)==='__'&&v.slice(z,z+2)==='__'){
+    t.value=v.slice(0,a-2)+s+v.slice(z+2);t.focus();t.setSelectionRange(a-2,z-2);return;
+  }
+  t.value=v.slice(0,a)+'__'+s+'__'+v.slice(z);
+  t.focus();t.setSelectionRange(a,z+4);
+};
+let notes=[];
+try{notes=JSON.parse(localStorage.getItem('imerologio-notes-v1')||'[]')}catch(e){notes=[]}
+function saveNotes(){try{localStorage.setItem('imerologio-notes-v1',JSON.stringify(notes))}catch(e){}push()}
+let showExp=false;
+function dueText(d,td){
+  const n=Math.round((new Date(d+'T12:00:00')-new Date(td+'T12:00:00'))/864e5);
+  if(n<0)return 'Έληξε '+esc(fmt(d));
+  if(n===0)return 'Λήγει σήμερα';
+  if(n===1)return 'Λήγει αύριο · '+esc(fmt(d));
+  return 'Λήξη: '+esc(fmt(d))+' · σε '+n+' μέρες';
+}
+function renderNotes(){
+  const td=today();
+  const live=notes.filter(n=>!n.due||n.due>=td).sort((a,b)=>(a.due&&b.due)?a.due.localeCompare(b.due):(a.due?-1:(b.due?1:b.id-a.id)));
+  const exp=notes.filter(n=>n.due&&n.due<td).sort((a,b)=>b.due.localeCompare(a.due));
+  const rows=live.concat(showExp?exp:[]);
+  $('list').innerHTML=(rows.length?rows.map(n=>`<article class="nt${n.due&&n.due<td?' late':''}" data-nid="${n.id}" tabindex="0">${n.due?`<div class="due">${dueText(n.due,td)}</div>`:`<div class="meta">${esc(fmt(n.date))}</div>`}<p class="body">${esc(n.text)}</p></article>`).join(''):'<div class="empty">Δεν υπάρχει ακόμα εργασία. Πάτα το + για να προσθέσεις μία.</div>')+(exp.length?`<button type="button" class="link" id="xtog">${showExp?'Απόκρυψη ληγμένων':'Εμφάνιση ληγμένων ('+exp.length+')'}</button>`:'');
+}
+let editNote=null;
+$('list').addEventListener('click',e=>{if(e.target.id==='xtog'){showExp=!showExp;renderNotes()}});
+function openNote(n){
+  editNote=n?n.id:null;
+  $('nf').reset();
+  $('nht').textContent=n?'Επεξεργασία εργασίας':'Νέα εργασία';
+  $('ntx').value=n?n.text:'';
+  $('ndue').value=n&&n.due?n.due:'';
+  $('ndel').hidden=!n;
+  $('nsheet').classList.add('open');
+  $('ntx').focus();
+}
+$('list').addEventListener('click',e=>{const a=e.target.closest('[data-nid]');if(a){const n=notes.find(x=>x.id==a.dataset.nid);if(n)openNote(n)}});
+$('list').addEventListener('keydown',e=>{if(e.key==='Enter'){const a=e.target.closest('[data-nid]');if(a){const n=notes.find(x=>x.id==a.dataset.nid);if(n)openNote(n)}}});
+$('nf').onsubmit=e=>{
+  e.preventDefault();
+  const v=$('ntx').value.trim();
+  if(v){
+    if(editNote){const k=notes.find(x=>x.id===editNote);if(k){k.text=v;k.due=$('ndue').value||''}}
+    else notes.push({id:Date.now(),date:today(),text:v,due:$('ndue').value||''});
+    saveNotes();renderNotes();
+  }
+  $('nsheet').classList.remove('open');
+};
+const askDel=(b,txt,fn)=>{if(b.dataset.arm==='1'){b.dataset.arm='0';b.textContent=txt;fn();return}b.dataset.arm='1';b.textContent='Πάτα ξανά για επιβεβαίωση';setTimeout(()=>{if(b.dataset.arm==='1'){b.dataset.arm='0';b.textContent=txt}},4000)};
+$('ndel').onclick=()=>askDel($('ndel'),'Διαγραφή εργασίας',()=>{notes=notes.filter(x=>x.id!==editNote);saveNotes();$('nsheet').classList.remove('open');renderNotes()});
+$('ncancel').onclick=()=>$('nsheet').classList.remove('open');
+$('nsheet').onclick=e=>{if(e.target===$('nsheet'))$('nsheet').classList.remove('open')};
+const DAYS=['Δευτέρα','Τρίτη','Τετάρτη','Πέμπτη','Παρασκευή'],SHORT=['Δευ','Τρί','Τετ','Πέμ','Παρ'];
+let sched={};
+try{sched=JSON.parse(localStorage.getItem('imerologio-schedule-v1')||'{}')||{}}catch(e){sched={}}
+function saveSched(){try{localStorage.setItem('imerologio-schedule-v1',JSON.stringify(sched))}catch(e){}push()}
+function schedOpts(){
+  const base=[];['Β','Γ'].forEach(l=>{for(let i=1;i<=5;i++)base.push(l+i)});
+  uniq('cls').forEach(c=>{if(!base.some(b=>ck(b)===ck(c)))base.push(c)});
+  return base;
+}
+function renderSched(){
+  const o=schedOpts(),nl=nowLesson();
+  let h='<div class="sch"><table><thead><tr><th></th>'+[1,2,3,4,5,6,7].map(n=>`<th class="${nl&&nl.n===n&&curDay()===todayIdx()?'nowc':''}">${n}η<br><small style="font-weight:400;font-size:11px">${['8:15','9:05','10:00','10:55','11:50','12:40','13:30'][n-1]}</small></th>`).join('')+'</tr></thead><tbody>';
+  DAYS.forEach((d,r)=>{
+    h+=`<tr${events[dateFor(r)]?' class="evrow"':''}><th scope="row"><button type="button" class="dayb${r===curDay()?' sel':''}${r===todayIdx()?' today':''}" data-day="${r}" title="${d}">${SHORT[r]}<br><small class="dn">${+dateFor(r).slice(8)}</small>${events[dateFor(r)]?'<i class="evd"></i>':''}</button></th>`;
+    const evr=events[dateFor(r)];
+    if(evr){h+=`<td colspan="7"><button type="button" class="evcell" data-ev="${dateFor(r)}">${esc(evr.t)}${evr.n?' · '+esc(evr.n):''}</button></td></tr>`;return}
+    for(let n=1;n<=7;n++){
+      const k=r+'-'+n,v=sched[k]||'',opts=(v&&!o.includes(v))?o.concat(v):o;
+      h+=`<td><select data-k="${k}" class="${v?'on':''}${nl&&nl.n===n&&r===todayIdx()?' nowcell':''}" aria-label="${d} ${n}η ώρα"><option value=""></option>${opts.map(c=>`<option${c===v?' selected':''}>${esc(c)}</option>`).join('')}</select></td>`;
+    }
+    h+='</tr>';
+  });
+  h+='</tbody></table></div>';
+  h+=lessonsHtml();$('list').innerHTML=h;
+}
+$('list').addEventListener('change',e=>{
+  const k=e.target.dataset.k;
+  if(k===undefined)return;
+  if(e.target.value)sched[k]=e.target.value;else delete sched[k];
+  e.target.classList.toggle('on',!!e.target.value);
+  saveSched();
+});
+let selDay=null;
+const todayIdx=()=>{const n=new Date(),g=n.getDay();return (g>=1&&g<=5&&!(g===5&&n.getHours()>=18))?g-1:-1};
+const curDay=()=>selDay!==null?selDay:(todayIdx()>=0?todayIdx():0);
+function dateFor(r){
+  const t=new Date(),late=t.getHours()>=18;t.setHours(12,0,0,0);
+  
+  const g=(t.getDay()+6)%7;
+  t.setDate(t.getDate()+((g>4||(g===4&&late))?7-g:-g)+r);
+  return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
+}
+let exams={};
+try{exams=JSON.parse(localStorage.getItem('imerologio-exams-v1')||'{}')||{}}catch(e){exams={}}
+function saveExams(){try{localStorage.setItem('imerologio-exams-v1',JSON.stringify(exams))}catch(e){}push()}
+function examDays(d,td){const n=Math.round((new Date(d+'T12:00:00')-new Date(td+'T12:00:00'))/864e5);return n===0?'σήμερα':n===1?'αύριο':'σε '+n+' μέρες'}
+function examBlock(i,list){
+  if(list.find(x=>ck(x.cls)===ck(i.cls))!==i)return '';
+  const k=ck(i.cls),e=exams[k],td=today();
+  if(e&&e.d>=td)return `<button type="button" class="exline" data-ex="${esc(k)}">Διαγώνισμα: ${esc(fmt(e.d))} · ${examDays(e.d,td)}${e.n?'<br>'+esc(e.n):''}</button>`;
+  return `<button type="button" class="exbtn" data-ex="${esc(k)}">+ Διαγώνισμα</button>`;
+}
+function examLine(c,dt){
+  const e=exams[ck(c)];
+  if(!e||e.d<dt)return '';
+  return `<div class="prev"><b>- Διαγώνισμα:</b> ${esc(fmt(e.d))}</div>`;
+}
+let exKey=null;
+function openExam(k){
+  exKey=k;const e=exams[k];
+  $('xht').textContent='Διαγώνισμα · Τμήμα '+k;
+  $('xd').value=e?e.d:'';
+  $('xn').value=e?(e.n||''):'';
+  $('xdel').hidden=!e;
+  $('xsheet').classList.add('open');
+}
+$('xf').onsubmit=e=>{e.preventDefault();if($('xd').value){exams[exKey]={d:$('xd').value,n:$('xn').value.trim()};saveExams()}$('xsheet').classList.remove('open');render()};
+$('xdel').onclick=()=>{delete exams[exKey];saveExams();$('xsheet').classList.remove('open');render()};
+$('xcancel').onclick=()=>$('xsheet').classList.remove('open');
+$('xsheet').onclick=e=>{if(e.target===$('xsheet'))$('xsheet').classList.remove('open')};
+let events={};
+try{events=JSON.parse(localStorage.getItem('imerologio-events-v1')||'{}')||{}}catch(e){events={}}
+function saveEvents(){try{localStorage.setItem('imerologio-events-v1',JSON.stringify(events))}catch(e){}push()}
+let evDate=null;
+function weekOf(dt){const t=new Date(dt+'T12:00:00');t.setDate(t.getDate()-((t.getDay()+6)%7));const o=[];for(let i=0;i<5;i++){o.push(t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0'));t.setDate(t.getDate()+1)}return o}
+function openEvent(dt){
+  evDate=dt;const e=events[dt];
+  $('eht').textContent='Σήμανση μέρας · '+fmt(dt);
+  $('et').value=e?e.t:'Εκδρομή';
+  $('en').value=e?(e.n||''):'';
+  $('edel').hidden=!e;$('ew').checked=false;
+  $('esheet').classList.add('open');
+}
+$('ef').onsubmit=e=>{e.preventDefault();const v={t:$('et').value,n:$('en').value.trim()};(($('ew').checked)?weekOf(evDate):[evDate]).forEach(d=>{events[d]={...v}});saveEvents();$('esheet').classList.remove('open');renderSched()};
+$('edel').onclick=()=>{(($('ew').checked)?weekOf(evDate):[evDate]).forEach(d=>{delete events[d]});saveEvents();$('esheet').classList.remove('open');renderSched()};
+$('ecancel').onclick=()=>$('esheet').classList.remove('open');
+$('esheet').onclick=e=>{if(e.target===$('esheet'))$('esheet').classList.remove('open')};
+const ck=c=>norm(String(c)).replace(/^ΤΜΗΜΑ\s*/,'').trim();
+const STARTS=[[8,15],[9,5],[10,0],[10,55],[11,50],[12,40],[13,30]];
+function nowLesson(){
+  if(todayIdx()<0||events[today()])return null;
+  const t=new Date(),m=t.getHours()*60+t.getMinutes();
+  for(let i=0;i<7;i++){const s=STARTS[i][0]*60+STARTS[i][1];if(m>=s&&m<s+45)return{n:i+1,now:true}}
+  for(let i=0;i<7;i++){const s=STARTS[i][0]*60+STARTS[i][1];if(m<s)return{n:i+1,now:false}}
+  return null;
+}
+function prevOf(c,dt){
+  let b=null;
+  items.forEach(i=>{if(ck(i.cls)===ck(c)&&i.date<dt&&(!b||i.date>b.date||(i.date===b.date&&i.id>b.id)))b=i});
+  if(!b)return '';
+  const t=String(b.body||'').replace(/__/g,'').replace(/\s+/g,' ').trim();
+  let d=b.date;
+  try{d=new Date(b.date+'T12:00:00').toLocaleDateString('el-GR',{day:'numeric',month:'short'})}catch(e){}
+  const hw=b.homework?`<div class="prev"><b>- Εργασία που είχες βάλει:</b> ${esc(b.homework)}</div>`:'';
+  return `<div class="prev"><b>- Προηγούμενη φορά (${esc(d)}):</b> ${esc(t.length>90?t.slice(0,90)+'…':t)}</div>${hw}`;
+}
+function todayHw(c,dt){
+  const e=items.find(i=>i.date===dt&&ck(i.cls)===ck(c)&&i.homework);
+  return e?`<div class="prev"><b>Εργασία που έβαλες:</b> ${esc(e.homework)}</div>`:'';
+}
+const stamp=()=>today()+'|'+dateFor(0);let lastDay=stamp();
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)return;
+  if(stamp()!==lastDay){lastDay=stamp();selDay=null;fc='P';render();return}
+  if(fc==='P')renderSched();
+});
+function lessonsHtml(){
+  const nl=(curDay()===todayIdx()&&dateFor(curDay())===today())?nowLesson():null;
+  const r=curDay(),dt=dateFor(r);
+  let rows='';
+  for(let n=1;n<=7;n++){
+    const c=sched[r+'-'+n];if(!c)continue;
+    const done=items.some(i=>i.date===dt&&ck(i.cls)===ck(c));
+    rows+=`<button type="button" class="lesson${done?' done':''}${nl&&nl.n===n?' now':''}" data-ls="${esc(c)}" data-dt="${dt}"><span><b>${n}η ώρα</b> · ${esc(c)}${nl&&nl.n===n?`<em class="nowb">${nl.now?'Τώρα':'Επόμενη'}</em>`:''}</span><small>${done?'✓ Καταγράφηκε':'+ Νέα καταχώριση'}</small>${prevOf(c,dt)}${todayHw(c,dt)}${examLine(c,dt)}</button>`;
+  }
+  const ev=events[dt];
+  const head=`<div class="ls-top"><h2 class="ls-h">${esc(fmt(dt))}</h2><button type="button" class="evbtn" data-ev="${dt}">${ev?'Αλλαγή':'+ Εκδρομή / Γιορτή'}</button></div>`;
+  const banner=ev?`<div class="evb"><b>${esc(ev.t)}</b>${ev.n?' · '+esc(ev.n):''}<small>Δεν γίνεται κανονικό μάθημα</small></div>`:'';
+  return head+banner+`<div class="${ev?'off':''}">`+(rows||'<div class="empty" style="padding:16px 0">Δεν έχεις βάλει μαθήματα σε αυτή τη μέρα.</div>')+'</div>';
+}
+$('list').addEventListener('click',e=>{
+  const db=e.target.closest('[data-day]');
+  if(db){selDay=+db.dataset.day;renderSched();return}
+  const eb=e.target.closest('[data-ev]');
+  if(eb){openEvent(eb.dataset.ev);return}
+  const ls=e.target.closest('[data-ls]');
+  if(!ls)return;
+  const cls=ls.dataset.ls,dt=ls.dataset.dt;
+  const ex=items.find(i=>i.date===dt&&ck(i.cls)===ck(cls));
+  if(ex){openSheet(ex);return}
+  openSheet(null);
+  $('d').value=dt;
+  const o=[...$('c').options].find(x=>x.value&&x.value!=='__new'&&ck(x.value)===ck(cls));
+  if(o)$('c').value=o.value;else{$('c').value='__new';$('c').onchange();$('cn').value=cls}
+  $('b').focus();
+});
+const SYNCKEY='imerologio-synced-v1',DIRTYKEY='imerologio-dirty-v1';
+let col=null,syncOn=false,ready=false,shadow={},pushT=null,pushing=false,dirty=false,lastEdit=0;
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const stable=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((a,x)=>(a[x]=v[x],a),{}):v);
+function setSy(t){const el=$('sy');if(el)el.textContent=t}
+function localDocs(){
+  const o={};
+  items.forEach(i=>{o['i_'+i.id]={kind:'item',...i}});
+  tasks.forEach(t=>{o['t_'+t.id]={kind:'task',...t}});
+  notes.forEach(n=>{o['n_'+n.id]={kind:'note',...n}});
+  if(Object.keys(sched).length||shadow.sched)o.sched={kind:'sched',cells:sched};
+  if(Object.keys(events).length||shadow.events)o.events={kind:'events',map:events};
+  if(Object.keys(exams).length||shadow.exams)o.exams={kind:'exams',map:exams};
+  return o;
+}
+function cacheAll(){
+  lsSet(KEY,JSON.stringify(items));lsSet('imerologio-tasks-v1',JSON.stringify(tasks));
+  lsSet('imerologio-notes-v1',JSON.stringify(notes));lsSet('imerologio-schedule-v1',JSON.stringify(sched));lsSet('imerologio-events-v1',JSON.stringify(events));lsSet('imerologio-exams-v1',JSON.stringify(exams));
+}
+function applyRemote(r){
+  const by=k=>Object.keys(r).filter(i=>r[i]&&r[i].kind===k).map(i=>{const {kind,...x}=r[i];return x}).sort((a,b)=>a.id-b.id);
+  items=by('item');tasks=by('task');notes=by('note');
+  sched=(r.sched&&r.sched.cells)?{...r.sched.cells}:{};
+  events=(r.events&&r.events.map)?{...r.events.map}:{};
+  exams=(r.exams&&r.exams.map)?{...r.exams.map}:{};
+  cacheAll();render();
+}
+function push(){
+  lsSet(DIRTYKEY,'1');lastEdit=Date.now();
+  if(!syncOn||!ready)return;
+  dirty=true;clearTimeout(pushT);pushT=setTimeout(flush,400);
+}
+async function flush(){
+  if(!syncOn||!col)return;
+  if(pushing){clearTimeout(pushT);pushT=setTimeout(flush,500);return}
+  pushing=true;dirty=false;
+  let failed=null;
+  try{
+    const want=localDocs();
+    for(const id of Object.keys(want)){
+      const s=stable(want[id]);
+      if(shadow[id]!==s){await col.doc(id).set(want[id]);shadow[id]=s}
+    }
+    for(const id of Object.keys(shadow)){
+      if(!(id in want)){await col.doc(id).delete();delete shadow[id]}
+    }
+  }catch(e){failed=e||{}}
+  pushing=false;
+  if(failed){
+    const c=failed.code;
+    if(c==='unavailable'||c==='resource_exhausted'||c==='resource-exhausted'||!c){dirty=true;clearTimeout(pushT);pushT=setTimeout(flush,6000);setSy('Συγχρονισμός: νέα προσπάθεια σε λίγο…')}
+    else{syncOn=false;setSy('Ο συγχρονισμός σταμάτησε ('+c+'). Τα δεδομένα μένουν σε αυτή τη συσκευή.')}
+    return;
+  }
+  if(!dirty){lsSet(DIRTYKEY,'0');lsSet(SYNCKEY,'1');setSy('Συγχρονισμός: ενεργός ✓')}
+}
+async function initSync(){
+  try{
+    if(typeof claude==='undefined'){setSy('Συγχρονισμός: μη διαθέσιμος εδώ. Τα δεδομένα μένουν σε αυτή τη συσκευή.');return}
+    const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
+    const uid=user?await user.id():null;
+    if(!db||!uid){setSy('Συγχρονισμός: μη διαθέσιμος εδώ. Τα δεδομένα μένουν σε αυτή τη συσκευή.');return}
+    col=db.collection('data/users/'+uid);
+    syncOn=true;
+    setSy('Συγχρονισμός: σύνδεση…');
+    col.onSnapshot(snap=>{
+      if(snap.metadata&&snap.metadata.fromCache)return;
+      const r={};
+      snap.docs.forEach(d=>{const v=d.data();if(v)r[d.id]=v});
+      const sig=()=>{shadow={};Object.keys(r).forEach(k=>{shadow[k]=stable(r[k])})};
+      if(!ready){
+        ready=true;sig();
+        const w=localDocs();
+        if(lsGet(SYNCKEY)!=='1'||lsGet(DIRTYKEY)==='1'||(!Object.keys(r).length&&Object.keys(w).length)){
+          const m={...r,...w};
+          if(r.sched&&w.sched)m.sched={kind:'sched',cells:{...r.sched.cells,...w.sched.cells}};
+          if(r.events&&w.events)m.events={kind:'events',map:{...r.events.map,...w.events.map}};
+          if(r.exams&&w.exams)m.exams={kind:'exams',map:{...r.exams.map,...w.exams.map}};
+          applyRemote(m);push();
+        }else{applyRemote(r);setSy('Συγχρονισμός: ενεργός ✓')}
+        return;
+      }
+      if(dirty||pushing||Date.now()-lastEdit<10000)return;
+      const w=localDocs();
+      let same=true;
+      new Set([...Object.keys(w),...Object.keys(r)]).forEach(k=>{if(!w[k]||!r[k]||stable(w[k])!==stable(r[k]))same=false});
+      sig();
+      if(!same)applyRemote(r);
+    },e=>{syncOn=false;setSy('Ο συγχρονισμός σταμάτησε. Τα δεδομένα μένουν σε αυτή τη συσκευή.')});
+  }catch(e){setSy('Συγχρονισμός: μη διαθέσιμος εδώ. Τα δεδομένα μένουν σε αυτή τη συσκευή.')}
+}
+if(window.claude)initSync();else window.addEventListener('claude-ready',()=>initSync(),{once:true});
+const ORDER=['P','Β','Γ','N'];
+let sx=0,sy=0;
+document.addEventListener('touchstart',e=>{const t=e.touches[0];sx=t.clientX;sy=t.clientY},{passive:true});
+document.addEventListener('touchend',e=>{
+  if(document.querySelector('.sheet.open'))return;
+  const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;
+  if(Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.5)return;
+  const i=ORDER.indexOf(fc)+(dx<0?1:-1);
+  if(i>=0&&i<ORDER.length){fc=ORDER[i];render();window.scrollTo(0,0)}
+},{passive:true});
+let editTask=null;
+function openTask(t){
+  editTask=t?t.id:null;
+  $('tf').reset();
+  $('tht').textContent=t?'Διόρθωση task':'Νέο task';
+  $('tt').value=t?t.text:'';
+  $('tsheet').classList.add('open');
+  $('tt').focus();
+}
+$('tf').onsubmit=e=>{
+  e.preventDefault();
+  const v=$('tt').value.trim();
+  if(v){
+    if(editTask){const k=tasks.find(x=>x.id===editTask);if(k)k.text=v}
+    else tasks.push({id:Date.now(),text:v,done:false});
+    saveTasks();renderTasks();
+  }
+  $('tsheet').classList.remove('open');
+};
+$('tcancel').onclick=()=>$('tsheet').classList.remove('open');
+$('tsheet').onclick=e=>{if(e.target===$('tsheet'))$('tsheet').classList.remove('open')};
+$('list').addEventListener('change',e=>{
+  const id=e.target.dataset.t;
+  if(id){const t=tasks.find(x=>x.id==id);if(t){t.done=e.target.checked;saveTasks();renderTasks()}}
+});
+$('list').addEventListener('click',e=>{
+  const b=e.target.closest('[data-td]');
+  if(b){tasks=tasks.filter(x=>x.id!=b.dataset.td);saveTasks();renderTasks();return}
+  const t=e.target.closest('[data-te]');
+  if(t){const k=tasks.find(x=>x.id==t.dataset.te);if(k)openTask(k)}
+});
+$('bk').onclick=()=>{$('bt').hidden=true;$('bsheet').classList.add('open')};
+$('bcancel').onclick=()=>$('bsheet').classList.remove('open');
+$('bsheet').onclick=e=>{if(e.target===$('bsheet'))$('bsheet').classList.remove('open')};
+$('bdl').onclick=()=>{
+  const json=JSON.stringify({app:'imerologio-ylis',version:1,items,tasks,notes,sched,events,exams},null,2);
+  try{
+    const u=URL.createObjectURL(new Blob([json],{type:'application/json'}));
+    const l=document.createElement('a');l.href=u;l.download='imerologio-ylis-'+today()+'.json';
+    document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);
+    $('bm').textContent='Το αντίγραφο αποθηκεύτηκε στις λήψεις της συσκευής.';
+  }catch(err){
+    $('bt').hidden=false;$('bt').value=json;
+    $('bm').textContent='Η λήψη αρχείου δεν δούλεψε. Αντίγραψε το κείμενο παρακάτω και κράτα το σε μια σημείωση.';
+  }
+};
+$('br').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{
+    const d=JSON.parse(await f.text());
+    if(!Array.isArray(d.items))throw 0;
+    const have=new Set(items.map(i=>i.id));
+    const add=d.items.filter(i=>i&&i.id&&i.date&&!have.has(i.id));
+    items=items.concat(add);
+    if(Array.isArray(d.notes)){const nh=new Set(notes.map(n=>n.id));notes=notes.concat(d.notes.filter(n=>n&&n.id&&!nh.has(n.id)));saveNotes()}
+    if(d.sched&&typeof d.sched==='object'){Object.keys(d.sched).forEach(k=>{if(!sched[k])sched[k]=d.sched[k]});saveSched()}
+    if(d.events&&typeof d.events==='object'){Object.keys(d.events).forEach(k=>{if(!events[k])events[k]=d.events[k]});saveEvents()}
+    if(d.exams&&typeof d.exams==='object'){Object.keys(d.exams).forEach(k=>{if(!exams[k])exams[k]=d.exams[k]});saveExams()}
+    if(Array.isArray(d.tasks)){const th=new Set(tasks.map(t=>t.id));tasks=tasks.concat(d.tasks.filter(t=>t&&t.id&&!th.has(t.id)));saveTasks()}
+    save();render();
+    $('bm').textContent='Προστέθηκαν '+add.length+' καταχωρίσεις.';
+  }catch(err){$('bm').textContent='Το αρχείο δεν είναι έγκυρο αντίγραφο.'}
+  e.target.value='';
+};
+$('lo').onclick=()=>askDel($('lo'),'Αποσύνδεση',async()=>{
+  try{await window.fbSignOut()}catch(e){}
+  [KEY,'imerologio-tasks-v1','imerologio-notes-v1','imerologio-schedule-v1','imerologio-events-v1','imerologio-exams-v1',SYNCKEY,DIRTYKEY].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});
+  location.reload();
+});
+$('li').onclick=()=>location.reload();
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+render();
+</script>
+<script type="module">
+const $=id=>document.getElementById(id);
+const V='10.14.1',B='https://www.gstatic.com/firebasejs/'+V+'/';
+const ov=$('auth'),msg=$('amsg');
+let skipRes;const skipP=new Promise(r=>skipRes=r);
+let uidRes;const uidP=new Promise(r=>uidRes=r);
+let skipped=false;
+const ready=()=>window.dispatchEvent(new Event('claude-ready'));
+const tmo=p=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej({code:'unavailable'}),8000))]);
+const ERR={
+  'auth/invalid-credential':'Λάθος email ή κωδικός.',
+  'auth/wrong-password':'Λάθος email ή κωδικός.',
+  'auth/user-not-found':'Δεν υπάρχει λογαριασμός με αυτό το email.',
+  'auth/invalid-email':'Το email δεν είναι έγκυρο.',
+  'auth/email-already-in-use':'Υπάρχει ήδη λογαριασμός με αυτό το email. Πάτα «Σύνδεση».',
+  'auth/weak-password':'Ο κωδικός πρέπει να έχει τουλάχιστον 6 χαρακτήρες.',
+  'auth/network-request-failed':'Δεν υπάρχει σύνδεση στο internet.',
+  'auth/too-many-requests':'Πολλές προσπάθειες. Δοκίμασε ξανά σε λίγο.',
+  'auth/operation-not-allowed':'Δεν έχει ενεργοποιηθεί η σύνδεση με Email/Password στο Firebase.'
+};
+function skipMode(text){
+  skipped=true;skipRes(null);ov.hidden=true;
+  $('who').textContent=text||'Χρήση χωρίς λογαριασμό. Τα δεδομένα μένουν μόνο σε αυτή τη συσκευή.';
+  $('li').hidden=false;
+}
+$('ask').onclick=()=>skipMode();
+(async()=>{
+  let A,Au,F,app,auth,db;
+  try{
+    const cfg=(await import('./firebase-config.js')).default;
+    if(!cfg||!cfg.apiKey||/ΕΠΙΚΟΛΛΗΣΕ|PASTE/i.test(cfg.apiKey)||!cfg.appId||/ΕΠΙΚΟΛΛΗΣΕ|PASTE/i.test(cfg.appId)){
+      window.claude={use:async()=>null};ready();
+      ov.hidden=false;msg.textContent='Λείπουν τα στοιχεία Firebase (αρχείο firebase-config.js). Μπορείς να συνεχίσεις χωρίς λογαριασμό.';
+      $('asi').disabled=true;$('acr').disabled=true;return;
+    }
+    [A,Au,F]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
+    app=A.initializeApp(cfg);auth=Au.getAuth(app);db=F.getFirestore(app);
+  }catch(e){
+    window.claude={use:async()=>null};ready();
+    skipMode('Ο συγχρονισμός δεν φορτώθηκε (χρειάζεται internet την πρώτη φορά). Τα δεδομένα μένουν σε αυτή τη συσκευή.');
+    return;
+  }
+  window.fbSignOut=()=>Au.signOut(auth);
+  window.claude={use:async n=>{
+    if(n==='user')return{id:async()=>Promise.race([uidP,skipP])};
+    if(n==='db')return{collection:()=>{
+      const col=F.collection(db,'users',auth.currentUser.uid,'data');
+      return{
+        doc:id=>({set:v=>tmo(F.setDoc(F.doc(col,id),v)),delete:()=>tmo(F.deleteDoc(F.doc(col,id)))}),
+        onSnapshot:(cb,err)=>F.onSnapshot(col,cb,err)
+      };
+    }};
+    return null;
+  }};
+  ready();
+  Au.onAuthStateChanged(auth,u=>{
+    if(u){
+      ov.hidden=true;$('who').textContent='Λογαριασμός: '+(u.email||'');$('lo').hidden=false;$('li').hidden=true;uidRes(u.uid);
+    }else if(!skipped){ov.hidden=false}
+  });
+  const go=async create=>{
+    msg.textContent='';
+    const e=$('aem').value.trim(),p=$('apw').value;
+    if(!e||!p){msg.textContent='Συμπλήρωσε email και κωδικό.';return}
+    $('asi').disabled=$('acr').disabled=true;
+    try{await (create?Au.createUserWithEmailAndPassword(auth,e,p):Au.signInWithEmailAndPassword(auth,e,p))}
+    catch(err){msg.textContent=ERR[err&&err.code]||('Σφάλμα: '+((err&&err.code)||err))}
+    $('asi').disabled=$('acr').disabled=false;
+  };
+  $('af').onsubmit=ev=>{ev.preventDefault();go(false)};
+  $('acr').onclick=()=>go(true);
+})();
+</script>
+</body>
+</html>
