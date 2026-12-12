@@ -741,6 +741,12 @@ renderSched=()=>{
     `<div class="ls-top"><h2 class="ls-h">Προσεχή γεγονότα</h2><button type="button" class="evbtn" data-ev="${today()}">+ Σε άλλη ημερομηνία</button></div>`+
     next.map(d=>`<button type="button" class="lesson" data-ev="${d}"><span><b>${esc(events[d].t)}</b>${events[d].n?' · '+esc(events[d].n):''}</span><small>${esc(fmt(d))}</small></button>`).join(''));
 };
+todayHw=(c,dt)=>{
+  const e=items.find(i=>i.date===dt&&ck(i.cls)===ck(c));
+  if(!e)return '';
+  return `<div class="prev" style="white-space:pre-wrap"><b>- Καταχώριση:</b> ${fmtBody(e.body)}</div>`+
+    (e.homework?`<div class="prev"><b>- Εργασία που έβαλες:</b> ${esc(e.homework)}</div>`:'');
+};
 render();
 </script>
 </body>
