@@ -1,6 +1,6 @@
 // Service worker: κρατά την εφαρμογή στη συσκευή ώστε να ανοίγει χωρίς internet.
 // Όταν ανεβάσεις νέα έκδοση, άλλαξε τον αριθμό στο CACHE (π.χ. v2) για να ανανεωθούν τα αρχεία.
-const CACHE = 'imerologio-v2';
+const CACHE = 'imerologio-v3';
 const CORE = ['./', 'index.html', 'firebase-config.js', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 const FB = 'https://www.gstatic.com/firebasejs/10.14.1/';
 const ENTRY = [FB + 'firebase-app.js', FB + 'firebase-auth.js', FB + 'firebase-firestore.js'];
