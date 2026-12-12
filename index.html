@@ -722,5 +722,26 @@ $('ask').onclick=()=>skipMode();
   $('acr').onclick=()=>go(true);
 })();
 </script>
+<script>
+$('et').insertAdjacentHTML('beforebegin','<input type="date" id="edt" required aria-label="Ημερομηνία γεγονότος">');
+const openEvent0=openEvent;
+openEvent=dt=>{openEvent0(dt);$('edt').value=dt};
+$('edt').onchange=()=>{
+  const dt=$('edt').value;if(!dt)return;
+  evDate=dt;const e=events[dt];
+  $('eht').textContent='Σήμανση μέρας · '+fmt(dt);
+  $('edel').hidden=!e;
+  if(e){$('et').value=e.t;$('en').value=e.n||''}
+};
+const renderSched0=renderSched;
+renderSched=()=>{
+  renderSched0();
+  const next=Object.keys(events).filter(d=>d>=today()).sort();
+  $('list').insertAdjacentHTML('beforeend',
+    `<div class="ls-top"><h2 class="ls-h">Προσεχή γεγονότα</h2><button type="button" class="evbtn" data-ev="${today()}">+ Σε άλλη ημερομηνία</button></div>`+
+    next.map(d=>`<button type="button" class="lesson" data-ev="${d}"><span><b>${esc(events[d].t)}</b>${events[d].n?' · '+esc(events[d].n):''}</span><small>${esc(fmt(d))}</small></button>`).join(''));
+};
+render();
+</script>
 </body>
 </html>
