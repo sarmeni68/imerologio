@@ -747,6 +747,28 @@ todayHw=(c,dt)=>{
   return `<div class="prev" style="white-space:pre-wrap"><b>- Καταχώριση:</b> ${fmtBody(e.body)}</div>`+
     (e.homework?`<div class="prev"><b>- Εργασία που έβαλες:</b> ${esc(e.homework)}</div>`:'');
 };
+let wk=0;
+const dateFor0=dateFor;
+dateFor=r=>{
+  const t=new Date(dateFor0(r)+'T12:00:00');
+  t.setDate(t.getDate()+7*wk);
+  return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
+};
+const renderSched1=renderSched;
+renderSched=()=>{
+  renderSched1();
+  if(wk)$('list').querySelectorAll('.today,.nowc,.nowcell').forEach(x=>x.classList.remove('today','nowc','nowcell'));
+  const s=d=>new Date(d+'T12:00:00').toLocaleDateString('el-GR',{day:'numeric',month:'short'});
+  $('list').insertAdjacentHTML('afterbegin',`<div class="ls-top" style="margin:0 0 8px"><button type="button" class="evbtn" data-wk="-1">‹ Πριν</button><button type="button" class="evbtn" data-wk="0">${s(dateFor(0))} – ${s(dateFor(4))}</button><button type="button" class="evbtn" data-wk="1">Μετά ›</button></div>`);
+};
+$('list').addEventListener('click',e=>{
+  const b=e.target.closest('[data-wk]');
+  if(!b)return;
+  const n=+b.dataset.wk;
+  wk=n?wk+n:0;
+  renderSched();
+});
+document.addEventListener('visibilitychange',()=>{wk=0},true);
 render();
 </script>
 </body>
