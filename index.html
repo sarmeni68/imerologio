@@ -769,6 +769,23 @@ $('list').addEventListener('click',e=>{
   renderSched();
 });
 document.addEventListener('visibilitychange',()=>{wk=0},true);
+const renderSched3=renderSched;
+renderSched=()=>{
+  renderSched3();
+  const old=$('list').querySelectorAll('.lesson[data-ev]');
+  if(!old.length)return;
+  old.forEach(x=>x.remove());
+  const day=d=>new Date(d+'T12:00:00');
+  const s=d=>day(d).toLocaleDateString('el-GR',{weekday:'short',day:'numeric',month:'short'});
+  const g=[];
+  Object.keys(events).filter(d=>d>=today()).sort().forEach(d=>{
+    const e=events[d],p=g[g.length-1];
+    const gap=p?Math.round((day(d)-day(p.to))/864e5):0;
+    if(p&&p.t===e.t&&p.n===(e.n||'')&&(gap===1||(gap===3&&day(p.to).getDay()===5)))p.to=d;
+    else g.push({t:e.t,n:e.n||'',from:d,to:d});
+  });
+  $('list').insertAdjacentHTML('beforeend',g.map(x=>`<button type="button" class="lesson" data-ev="${x.from}"><span><b>${esc(x.t)}</b>${x.n?' · '+esc(x.n):''}</span><small>${s(x.from)}${x.to!==x.from?' – '+s(x.to):''}</small></button>`).join(''));
+};
 render();
 </script>
 </body>
