@@ -786,6 +786,17 @@ renderSched=()=>{
   });
   $('list').insertAdjacentHTML('beforeend',g.map(x=>`<button type="button" class="lesson" data-ev="${x.from}"><span><b>${esc(x.t)}</b>${x.n?' · '+esc(x.n):''}</span><small>${s(x.from)}${x.to!==x.from?' – '+s(x.to):''}</small></button>`).join(''));
 };
+const renderSched4=renderSched;
+renderSched=()=>{
+  renderSched4();
+  $('list').querySelectorAll('select[data-k]').forEach(s=>{
+    const r=+s.dataset.k.split('-')[0];
+    if(s.value&&exams[ck(s.value)]?.d===dateFor(r)){
+      s.style.borderRadius='50%';
+      s.style.border='3px solid var(--danger)';
+    }
+  });
+};
 render();
 </script>
 </body>
