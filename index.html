@@ -107,12 +107,14 @@ textarea{min-height:140px;resize:vertical}
 .auth img{width:72px;height:72px;margin:0 auto;border-radius:16px}
 .auth h1{text-align:center;margin:4px 0}
 #amsg{margin:0;font-size:14px;color:var(--danger);min-height:18px;text-align:center}
+.wkbar{display:flex;justify-content:space-between;gap:8px;margin-bottom:8px}
+.sch select.exam{border-radius:50%;border:3px solid var(--danger)}
 </style>
 </head>
 <body>
 <main>
   <div class="strip" aria-hidden="true"></div>
-  <div class="top"><h1>Ημερολόγιο ύλης</h1><button class="link" id="bk" aria-label="Αντίγραφο ασφαλείας" title="Αντίγραφο ασφαλείας"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 18v2h14v-2"/></svg></button></div>
+  <div class="top"><h1>Ημερολόγιο ύλης</h1><button class="link" id="bk" aria-label="Αντίγραφο ασφαλείας" title="Αντίγραφο ασφαλείας"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM7 3v5h8V3M7 21v-7h10v7"/></svg></button></div>
   <div class="strip" aria-hidden="true"></div>
   <div class="chips" id="fc"></div>
   <div id="list"></div>
@@ -156,7 +158,8 @@ textarea{min-height:140px;resize:vertical}
 <div class="sheet" id="esheet">
   <form id="ef">
     <h1 id="eht" style="margin:0">Σήμανση μέρας</h1>
-    <select id="et"><option>Εκδρομή</option><option>Γιορτή</option><option>Αργία</option><option>Άλλο</option></select>
+    <input type="date" id="edt" required aria-label="Ημερομηνία γεγονότος">
+  <select id="et"><option>Εκδρομή</option><option>Γιορτή</option><option>Αργία</option><option>Άλλο</option></select>
     <input id="en" placeholder="Λεπτομέρεια (προαιρετικά)">
     <label class="chk"><input type="checkbox" id="ew"> Για όλη την εβδομάδα (Δευ–Παρ)</label>
     <button class="btn" type="submit">Αποθήκευση</button>
@@ -341,35 +344,38 @@ function schedOpts(){
 }
 function renderSched(){
   const o=schedOpts(),nl=nowLesson();
-  let h='<div class="sch"><table><thead><tr><th></th>'+[1,2,3,4,5,6,7].map(n=>`<th class="${nl&&nl.n===n&&curDay()===todayIdx()?'nowc':''}">${n}η<br><small style="font-weight:400;font-size:11px">${['8:15','9:05','10:00','10:55','11:50','12:40','13:30'][n-1]}</small></th>`).join('')+'</tr></thead><tbody>';
+  const sd=d=>new Date(d+'T12:00:00').toLocaleDateString('el-GR',{day:'numeric',month:'short'});
+  let h=`<div class="wkbar"><button type="button" class="evbtn" data-wk="-1">‹ Πριν</button><button type="button" class="evbtn" data-wk="0">${sd(dateFor(0))} – ${sd(dateFor(4))}</button><button type="button" class="evbtn" data-wk="1">Μετά ›</button></div>`;
+  h+='<div class="sch"><table><thead><tr><th></th>'+[1,2,3,4,5,6,7].map(n=>`<th class="${nl&&nl.n===n&&curDay()===todayIdx()&&!wk?'nowc':''}">${n}η<br><small style="font-weight:400;font-size:11px">${['8:15','9:05','10:00','10:55','11:50','12:40','13:30'][n-1]}</small></th>`).join('')+'</tr></thead><tbody>';
   DAYS.forEach((d,r)=>{
-    h+=`<tr${events[dateFor(r)]?' class="evrow"':''}><th scope="row"><button type="button" class="dayb${r===curDay()?' sel':''}${r===todayIdx()?' today':''}" data-day="${r}" title="${d}">${SHORT[r]}<br><small class="dn">${+dateFor(r).slice(8)}</small>${events[dateFor(r)]?'<i class="evd"></i>':''}</button></th>`;
+    h+=`<tr${events[dateFor(r)]?' class="evrow"':''}><th scope="row"><button type="button" class="dayb${r===curDay()?' sel':''}${r===todayIdx()&&!wk?' today':''}" data-day="${r}" title="${d}">${SHORT[r]}<br><small class="dn">${+dateFor(r).slice(8)}</small>${events[dateFor(r)]?'<i class="evd"></i>':''}</button></th>`;
     const evr=events[dateFor(r)];
     if(evr){h+=`<td colspan="7"><button type="button" class="evcell" data-ev="${dateFor(r)}">${esc(evr.t)}${evr.n?' · '+esc(evr.n):''}</button></td></tr>`;return}
     for(let n=1;n<=7;n++){
       const k=r+'-'+n,v=sched[k]||'',opts=(v&&!o.includes(v))?o.concat(v):o;
-      h+=`<td><select data-k="${k}" class="${v?'on':''}${nl&&nl.n===n&&r===todayIdx()?' nowcell':''}" aria-label="${d} ${n}η ώρα"><option value=""></option>${opts.map(c=>`<option${c===v?' selected':''}>${esc(c)}</option>`).join('')}</select></td>`;
+      h+=`<td><select data-k="${k}" class="${v?'on':''}${v&&exams[ck(v)]?.d===dateFor(r)?' exam':''}${nl&&nl.n===n&&r===todayIdx()&&!wk?' nowcell':''}" aria-label="${d} ${n}η ώρα"><option value=""></option>${opts.map(c=>`<option${c===v?' selected':''}>${esc(c)}</option>`).join('')}</select></td>`;
     }
     h+='</tr>';
   });
   h+='</tbody></table></div>';
-  h+=lessonsHtml();$('list').innerHTML=h;
+  h+=lessonsHtml()+upcomingHtml();$('list').innerHTML=h;
 }
 $('list').addEventListener('change',e=>{
   const k=e.target.dataset.k;
   if(k===undefined)return;
   if(e.target.value)sched[k]=e.target.value;else delete sched[k];
   e.target.classList.toggle('on',!!e.target.value);
-  saveSched();
+  saveSched();renderSched();
 });
 let selDay=null;
 const todayIdx=()=>{const n=new Date(),g=n.getDay();return (g>=1&&g<=5&&!(g===5&&n.getHours()>=18))?g-1:-1};
 const curDay=()=>selDay!==null?selDay:(todayIdx()>=0?todayIdx():0);
+let wk=0;
 function dateFor(r){
   const t=new Date(),late=t.getHours()>=18;t.setHours(12,0,0,0);
   
   const g=(t.getDay()+6)%7;
-  t.setDate(t.getDate()+((g>4||(g===4&&late))?7-g:-g)+r);
+  t.setDate(t.getDate()+((g>4||(g===4&&late))?7-g:-g)+r+7*wk);
   return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
 }
 let exams={};
@@ -411,8 +417,16 @@ function openEvent(dt){
   $('et').value=e?e.t:'Εκδρομή';
   $('en').value=e?(e.n||''):'';
   $('edel').hidden=!e;$('ew').checked=false;
+  $('edt').value=dt;
   $('esheet').classList.add('open');
 }
+$('edt').onchange=()=>{
+  const dt=$('edt').value;if(!dt)return;
+  evDate=dt;const e=events[dt];
+  $('eht').textContent='Σήμανση μέρας · '+fmt(dt);
+  $('edel').hidden=!e;
+  if(e){$('et').value=e.t;$('en').value=e.n||''}
+};
 $('ef').onsubmit=e=>{e.preventDefault();const v={t:$('et').value,n:$('en').value.trim()};(($('ew').checked)?weekOf(evDate):[evDate]).forEach(d=>{events[d]={...v}});saveEvents();$('esheet').classList.remove('open');renderSched()};
 $('edel').onclick=()=>{(($('ew').checked)?weekOf(evDate):[evDate]).forEach(d=>{delete events[d]});saveEvents();$('esheet').classList.remove('open');renderSched()};
 $('ecancel').onclick=()=>$('esheet').classList.remove('open');
@@ -437,12 +451,28 @@ function prevOf(c,dt){
   return `<div class="prev"><b>- Προηγούμενη φορά (${esc(d)}):</b> ${esc(t.length>90?t.slice(0,90)+'…':t)}</div>${hw}`;
 }
 function todayHw(c,dt){
-  const e=items.find(i=>i.date===dt&&ck(i.cls)===ck(c)&&i.homework);
-  return e?`<div class="prev"><b>Εργασία που έβαλες:</b> ${esc(e.homework)}</div>`:'';
+  const e=items.find(i=>i.date===dt&&ck(i.cls)===ck(c));
+  if(!e)return '';
+  return `<div class="prev" style="white-space:pre-wrap"><b>- Καταχώριση:</b> ${fmtBody(e.body)}</div>`+(e.homework?`<div class="prev"><b>- Εργασία που έβαλες:</b> ${esc(e.homework)}</div>`:'');
+}
+// προσεχή γεγονότα, με ομαδοποίηση των συνεχόμενων
+function upcomingHtml(){
+  const day=d=>new Date(d+'T12:00:00');
+  const s=d=>day(d).toLocaleDateString('el-GR',{weekday:'short',day:'numeric',month:'short'});
+  const g=[];
+  Object.keys(events).filter(d=>d>=today()).sort().forEach(d=>{
+    const e=events[d],p=g[g.length-1];
+    const gap=p?Math.round((day(d)-day(p.to))/864e5):0;
+    if(p&&p.t===e.t&&p.n===(e.n||'')&&(gap===1||(gap===3&&day(p.to).getDay()===5)))p.to=d;
+    else g.push({t:e.t,n:e.n||'',from:d,to:d});
+  });
+  return `<div class="ls-top" style="margin-bottom:8px"><h2 class="ls-h">Προσεχή γεγονότα</h2><button type="button" class="evbtn" data-ev="${today()}">+ Σε άλλη ημερομηνία</button></div>`+
+    g.map(x=>`<button type="button" class="lesson" data-ev="${x.from}"><span><b>${esc(x.t)}</b>${x.n?' · '+esc(x.n):''}</span><small>${s(x.from)}${x.to!==x.from?' – '+s(x.to):''}</small></button>`).join('');
 }
 const stamp=()=>today()+'|'+dateFor(0);let lastDay=stamp();
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden)return;
+  wk=0;
   if(stamp()!==lastDay){lastDay=stamp();selDay=null;fc='P';render();return}
   if(fc==='P')renderSched();
 });
@@ -461,6 +491,8 @@ function lessonsHtml(){
   return head+banner+`<div class="${ev?'off':''}">`+(rows||'<div class="empty" style="padding:16px 0">Δεν έχεις βάλει μαθήματα σε αυτή τη μέρα.</div>')+'</div>';
 }
 $('list').addEventListener('click',e=>{
+  const w=e.target.closest('[data-wk]');
+  if(w){const n=+w.dataset.wk;wk=n?wk+n:0;renderSched();return}
   const db=e.target.closest('[data-day]');
   if(db){selDay=+db.dataset.day;renderSched();return}
   const eb=e.target.closest('[data-ev]');
