@@ -468,7 +468,7 @@ function upcomingHtml(){
     if(p&&p.t===e.t&&p.n===(e.n||'')&&(gap===1||(gap===3&&day(p.to).getDay()===5)))p.to=d;
     else g.push({t:e.t,n:e.n||'',from:d,to:d});
   });
-  return `<div class="ls-top" style="margin-bottom:8px"><h2 class="ls-h">Προσεχή γεγονότα</h2><button type="button" class="evbtn" data-ev="${today()}">+ Σε άλλη ημερομηνία</button></div>`+
+  return `<div class="ls-top" style="margin-bottom:8px"><h2 class="ls-h">Προσεχή γεγονότα</h2><button type="button" class="evbtn" data-ev="${dateFor(curDay())}">+ Γεγονός</button></div>`+
     g.map(x=>`<button type="button" class="lesson" data-ev="${x.from}"><span><b>${esc(x.t)}</b>${x.n?' · '+esc(x.n):''}</span><small>${s(x.from)}${x.to!==x.from?' – '+s(x.to):''}</small></button>`).join('');
 }
 const stamp=()=>today()+'|'+dateFor(0);let lastDay=stamp();
@@ -488,8 +488,8 @@ function lessonsHtml(){
     rows+=`<button type="button" class="lesson${done?' done':''}${nl&&nl.n===n?' now':''}" data-ls="${esc(c)}" data-dt="${dt}"><span><b>${n}η ώρα</b> · ${esc(c)}${nl&&nl.n===n?`<em class="nowb">${nl.now?'Τώρα':'Επόμενη'}</em>`:''}</span><small>${done?'✓ Καταγράφηκε':'+ Νέα καταχώριση'}</small>${prevOf(c,dt)}${todayHw(c,dt)}${examLine(c,dt)}</button>`;
   }
   const ev=events[dt];
-  const head=`<div class="ls-top"><h2 class="ls-h">${esc(fmt(dt))}</h2><button type="button" class="evbtn" data-ev="${dt}">${ev?'Αλλαγή':'+ Εκδρομή / Γιορτή'}</button></div>`;
-  const banner=ev?`<div class="evb"><b>${esc(ev.t)}</b>${ev.n?' · '+esc(ev.n):''}${off(ev)?'<small>Δεν γίνεται κανονικό μάθημα</small>':''}</div>`:'';
+  const head=`<div class="ls-top"><h2 class="ls-h">${esc(fmt(dt))}</h2></div>`;
+  const banner=ev?`<div class="evb" data-ev="${dt}" role="button" tabindex="0" style="cursor:pointer"><b>${esc(ev.t)}</b>${ev.n?' · '+esc(ev.n):''}${off(ev)?'<small>Δεν γίνεται κανονικό μάθημα</small>':''}</div>`:'';
   return head+banner+`<div class="${off(ev)?'off':''}">`+(rows||'<div class="empty" style="padding:16px 0">Δεν έχεις βάλει μαθήματα σε αυτή τη μέρα.</div>')+'</div>';
 }
 $('list').addEventListener('click',e=>{
