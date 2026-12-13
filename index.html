@@ -50,7 +50,10 @@ textarea{min-height:140px;resize:vertical}
 #list.grid .entry{margin-bottom:0;min-width:0;overflow-wrap:anywhere}
 #list.grid .empty{grid-column:1/-1}
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.top .link{font-size:14px;padding:6px 10px;border:1px solid var(--line);border-radius:99px;background:var(--surface)}
+.top .link{font-size:12px;padding:4px 9px;border:1px solid var(--line);border-radius:99px;background:var(--surface)}
+.top h1{white-space:nowrap;margin-right:0}
+.top .link{white-space:nowrap;flex:none}
+#bk{width:38px;height:38px;padding:0;display:flex;align-items:center;justify-content:center;color:var(--accent)}
 .alt{display:block;text-align:center;padding:13px;border:1px solid var(--accent);border-radius:8px;color:var(--accent);font-weight:600;cursor:pointer}
 #bm{font-size:14px;color:var(--muted);margin:0}
 #bt{min-height:100px;font-size:12px}
@@ -109,7 +112,7 @@ textarea{min-height:140px;resize:vertical}
 <body>
 <main>
   <div class="strip" aria-hidden="true"></div>
-  <div class="top"><h1>Ημερολόγιο ύλης</h1><button class="link" id="bk">Αντίγραφο ασφαλείας</button></div>
+  <div class="top"><h1>Ημερολόγιο ύλης</h1><button class="link" id="bk" aria-label="Αντίγραφο ασφαλείας" title="Αντίγραφο ασφαλείας"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 18v2h14v-2"/></svg></button></div>
   <div class="strip" aria-hidden="true"></div>
   <div class="chips" id="fc"></div>
   <div id="list"></div>
@@ -721,83 +724,6 @@ $('ask').onclick=()=>skipMode();
   $('af').onsubmit=ev=>{ev.preventDefault();go(false)};
   $('acr').onclick=()=>go(true);
 })();
-</script>
-<script>
-$('et').insertAdjacentHTML('beforebegin','<input type="date" id="edt" required aria-label="Ημερομηνία γεγονότος">');
-const openEvent0=openEvent;
-openEvent=dt=>{openEvent0(dt);$('edt').value=dt};
-$('edt').onchange=()=>{
-  const dt=$('edt').value;if(!dt)return;
-  evDate=dt;const e=events[dt];
-  $('eht').textContent='Σήμανση μέρας · '+fmt(dt);
-  $('edel').hidden=!e;
-  if(e){$('et').value=e.t;$('en').value=e.n||''}
-};
-const renderSched0=renderSched;
-renderSched=()=>{
-  renderSched0();
-  const next=Object.keys(events).filter(d=>d>=today()).sort();
-  $('list').insertAdjacentHTML('beforeend',
-    `<div class="ls-top"><h2 class="ls-h">Προσεχή γεγονότα</h2><button type="button" class="evbtn" data-ev="${today()}">+ Σε άλλη ημερομηνία</button></div>`+
-    next.map(d=>`<button type="button" class="lesson" data-ev="${d}"><span><b>${esc(events[d].t)}</b>${events[d].n?' · '+esc(events[d].n):''}</span><small>${esc(fmt(d))}</small></button>`).join(''));
-};
-todayHw=(c,dt)=>{
-  const e=items.find(i=>i.date===dt&&ck(i.cls)===ck(c));
-  if(!e)return '';
-  return `<div class="prev" style="white-space:pre-wrap"><b>- Καταχώριση:</b> ${fmtBody(e.body)}</div>`+
-    (e.homework?`<div class="prev"><b>- Εργασία που έβαλες:</b> ${esc(e.homework)}</div>`:'');
-};
-let wk=0;
-const dateFor0=dateFor;
-dateFor=r=>{
-  const t=new Date(dateFor0(r)+'T12:00:00');
-  t.setDate(t.getDate()+7*wk);
-  return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
-};
-const renderSched1=renderSched;
-renderSched=()=>{
-  renderSched1();
-  if(wk)$('list').querySelectorAll('.today,.nowc,.nowcell').forEach(x=>x.classList.remove('today','nowc','nowcell'));
-  const s=d=>new Date(d+'T12:00:00').toLocaleDateString('el-GR',{day:'numeric',month:'short'});
-  $('list').insertAdjacentHTML('afterbegin',`<div class="ls-top" style="margin:0 0 8px"><button type="button" class="evbtn" data-wk="-1">‹ Πριν</button><button type="button" class="evbtn" data-wk="0">${s(dateFor(0))} – ${s(dateFor(4))}</button><button type="button" class="evbtn" data-wk="1">Μετά ›</button></div>`);
-};
-$('list').addEventListener('click',e=>{
-  const b=e.target.closest('[data-wk]');
-  if(!b)return;
-  const n=+b.dataset.wk;
-  wk=n?wk+n:0;
-  renderSched();
-});
-document.addEventListener('visibilitychange',()=>{wk=0},true);
-const renderSched3=renderSched;
-renderSched=()=>{
-  renderSched3();
-  const old=$('list').querySelectorAll('.lesson[data-ev]');
-  if(!old.length)return;
-  old.forEach(x=>x.remove());
-  const day=d=>new Date(d+'T12:00:00');
-  const s=d=>day(d).toLocaleDateString('el-GR',{weekday:'short',day:'numeric',month:'short'});
-  const g=[];
-  Object.keys(events).filter(d=>d>=today()).sort().forEach(d=>{
-    const e=events[d],p=g[g.length-1];
-    const gap=p?Math.round((day(d)-day(p.to))/864e5):0;
-    if(p&&p.t===e.t&&p.n===(e.n||'')&&(gap===1||(gap===3&&day(p.to).getDay()===5)))p.to=d;
-    else g.push({t:e.t,n:e.n||'',from:d,to:d});
-  });
-  $('list').insertAdjacentHTML('beforeend',g.map(x=>`<button type="button" class="lesson" data-ev="${x.from}"><span><b>${esc(x.t)}</b>${x.n?' · '+esc(x.n):''}</span><small>${s(x.from)}${x.to!==x.from?' – '+s(x.to):''}</small></button>`).join(''));
-};
-const renderSched4=renderSched;
-renderSched=()=>{
-  renderSched4();
-  $('list').querySelectorAll('select[data-k]').forEach(s=>{
-    const r=+s.dataset.k.split('-')[0];
-    if(s.value&&exams[ck(s.value)]?.d===dateFor(r)){
-      s.style.borderRadius='50%';
-      s.style.border='3px solid var(--danger)';
-    }
-  });
-};
-render();
 </script>
 </body>
 </html>
