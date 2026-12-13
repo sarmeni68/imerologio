@@ -342,15 +342,17 @@ function schedOpts(){
   uniq('cls').forEach(c=>{if(!base.some(b=>ck(b)===ck(c)))base.push(c)});
   return base;
 }
+// το «Άλλο» είναι απλή σήμανση: τα μαθήματα γίνονται κανονικά
+const off=e=>!!e&&e.t!=='Άλλο';
 function renderSched(){
   const o=schedOpts(),nl=nowLesson();
   const sd=d=>new Date(d+'T12:00:00').toLocaleDateString('el-GR',{day:'numeric',month:'short'});
   let h=`<div class="wkbar"><button type="button" class="evbtn" data-wk="-1">‹ Πριν</button><button type="button" class="evbtn" data-wk="0">${sd(dateFor(0))} – ${sd(dateFor(4))}</button><button type="button" class="evbtn" data-wk="1">Μετά ›</button></div>`;
   h+='<div class="sch"><table><thead><tr><th></th>'+[1,2,3,4,5,6,7].map(n=>`<th class="${nl&&nl.n===n&&curDay()===todayIdx()&&!wk?'nowc':''}">${n}η<br><small style="font-weight:400;font-size:11px">${['8:15','9:05','10:00','10:55','11:50','12:40','13:30'][n-1]}</small></th>`).join('')+'</tr></thead><tbody>';
   DAYS.forEach((d,r)=>{
-    h+=`<tr${events[dateFor(r)]?' class="evrow"':''}><th scope="row"><button type="button" class="dayb${r===curDay()?' sel':''}${r===todayIdx()&&!wk?' today':''}" data-day="${r}" title="${d}">${SHORT[r]}<br><small class="dn">${+dateFor(r).slice(8)}</small>${events[dateFor(r)]?'<i class="evd"></i>':''}</button></th>`;
+    h+=`<tr${off(events[dateFor(r)])?' class="evrow"':''}><th scope="row"><button type="button" class="dayb${r===curDay()?' sel':''}${r===todayIdx()&&!wk?' today':''}" data-day="${r}" title="${d}">${SHORT[r]}<br><small class="dn">${+dateFor(r).slice(8)}</small>${events[dateFor(r)]?'<i class="evd"></i>':''}</button></th>`;
     const evr=events[dateFor(r)];
-    if(evr){h+=`<td colspan="7"><button type="button" class="evcell" data-ev="${dateFor(r)}">${esc(evr.t)}${evr.n?' · '+esc(evr.n):''}</button></td></tr>`;return}
+    if(off(evr)){h+=`<td colspan="7"><button type="button" class="evcell" data-ev="${dateFor(r)}">${esc(evr.t)}${evr.n?' · '+esc(evr.n):''}</button></td></tr>`;return}
     for(let n=1;n<=7;n++){
       const k=r+'-'+n,v=sched[k]||'',opts=(v&&!o.includes(v))?o.concat(v):o;
       h+=`<td><select data-k="${k}" class="${v?'on':''}${v&&exams[ck(v)]?.d===dateFor(r)?' exam':''}${nl&&nl.n===n&&r===todayIdx()&&!wk?' nowcell':''}" aria-label="${d} ${n}η ώρα"><option value=""></option>${opts.map(c=>`<option${c===v?' selected':''}>${esc(c)}</option>`).join('')}</select></td>`;
@@ -434,7 +436,7 @@ $('esheet').onclick=e=>{if(e.target===$('esheet'))$('esheet').classList.remove('
 const ck=c=>norm(String(c)).replace(/^ΤΜΗΜΑ\s*/,'').trim();
 const STARTS=[[8,15],[9,5],[10,0],[10,55],[11,50],[12,40],[13,30]];
 function nowLesson(){
-  if(todayIdx()<0||events[today()])return null;
+  if(todayIdx()<0||off(events[today()]))return null;
   const t=new Date(),m=t.getHours()*60+t.getMinutes();
   for(let i=0;i<7;i++){const s=STARTS[i][0]*60+STARTS[i][1];if(m>=s&&m<s+45)return{n:i+1,now:true}}
   for(let i=0;i<7;i++){const s=STARTS[i][0]*60+STARTS[i][1];if(m<s)return{n:i+1,now:false}}
@@ -487,8 +489,8 @@ function lessonsHtml(){
   }
   const ev=events[dt];
   const head=`<div class="ls-top"><h2 class="ls-h">${esc(fmt(dt))}</h2><button type="button" class="evbtn" data-ev="${dt}">${ev?'Αλλαγή':'+ Εκδρομή / Γιορτή'}</button></div>`;
-  const banner=ev?`<div class="evb"><b>${esc(ev.t)}</b>${ev.n?' · '+esc(ev.n):''}<small>Δεν γίνεται κανονικό μάθημα</small></div>`:'';
-  return head+banner+`<div class="${ev?'off':''}">`+(rows||'<div class="empty" style="padding:16px 0">Δεν έχεις βάλει μαθήματα σε αυτή τη μέρα.</div>')+'</div>';
+  const banner=ev?`<div class="evb"><b>${esc(ev.t)}</b>${ev.n?' · '+esc(ev.n):''}${off(ev)?'<small>Δεν γίνεται κανονικό μάθημα</small>':''}</div>`:'';
+  return head+banner+`<div class="${off(ev)?'off':''}">`+(rows||'<div class="empty" style="padding:16px 0">Δεν έχεις βάλει μαθήματα σε αυτή τη μέρα.</div>')+'</div>';
 }
 $('list').addEventListener('click',e=>{
   const w=e.target.closest('[data-wk]');
