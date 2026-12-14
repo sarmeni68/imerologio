@@ -129,6 +129,7 @@ textarea{min-height:140px;resize:vertical}
     </div>
     <input type="text" id="cn" placeholder="Όνομα τμήματος (π.χ. Β2)" hidden>
     <button type="button" class="alt" id="ub" style="padding:9px;background:none;width:100%">Υπογράμμιση επιλεγμένου κειμένου</button>
+    <button type="button" class="alt" id="bb" style="padding:9px;background:none;width:100%"><b>Έντονα</b> το επιλεγμένο κείμενο</button>
     <textarea id="b" placeholder="Τι διδάχθηκε σήμερα;" required></textarea>
     <input type="text" id="h" placeholder="Εργασία για το σπίτι (προαιρετικά)">
     <button class="btn" type="submit">Αποθήκευση</button>
@@ -272,7 +273,15 @@ function renderTasks(){
   const rows=[...tasks.filter(t=>!t.done),...tasks.filter(t=>t.done)];
   $('list').innerHTML=(rows.length?rows.map(t=>`<div class="task${t.done?' done':''}"><input type="checkbox" data-t="${t.id}"${t.done?' checked':''} aria-label="Ολοκληρώθηκε"><span class="tx" data-te="${t.id}">${esc(t.text)}</span><button class="link del" data-td="${t.id}" aria-label="Διαγραφή">✕</button></div>`).join(''):'<div class="empty">Δεν υπάρχει κανένα task ακόμα.</div>');
 }
-function fmtBody(s){return esc(s).replace(/__([\s\S]+?)__/g,'<u>$1</u>')}
+function fmtBody(s){return esc(s).replace(/__([\s\S]+?)__/g,'<u>$1</u>').replace(/\*\*([\s\S]+?)\*\*/g,'<b>$1</b>')}
+$('bb').addEventListener('mousedown',e=>e.preventDefault());
+$('bb').onclick=()=>{
+  const t=$('b'),a=t.selectionStart,z=t.selectionEnd,v=t.value;
+  if(a===z){t.focus();return}
+  if(v.slice(a-2,a)==='**'&&v.slice(z,z+2)==='**')t.value=v.slice(0,a-2)+v.slice(a,z)+v.slice(z+2);
+  else t.value=v.slice(0,a)+'**'+v.slice(a,z)+'**'+v.slice(z);
+  t.focus();
+};
 $('ub').addEventListener('mousedown',e=>e.preventDefault());
 $('ub').onclick=()=>{
   const t=$('b'),a=t.selectionStart,z=t.selectionEnd,v=t.value,s=v.slice(a,z);
@@ -446,11 +455,13 @@ function prevOf(c,dt){
   let b=null;
   items.forEach(i=>{if(ck(i.cls)===ck(c)&&i.date<dt&&(!b||i.date>b.date||(i.date===b.date&&i.id>b.id)))b=i});
   if(!b)return '';
-  const t=String(b.body||'').replace(/__/g,'').replace(/\s+/g,' ').trim();
+  const t=String(b.body||'').replace(/\s+/g,' ').trim();
+  // περικοπή χωρίς να μείνει ανοιχτή η μορφοποίηση
+  const cut=t=>{if(t.length<=90)return t;let x=t.slice(0,90).replace(/[_*]$/,'');['__','**'].forEach(m=>{if((x.split(m).length-1)%2)x+=m});return x+'…'};
   let d=b.date;
   try{d=new Date(b.date+'T12:00:00').toLocaleDateString('el-GR',{day:'numeric',month:'short'})}catch(e){}
   const hw=b.homework?`<div class="prev"><b>- Εργασία που είχες βάλει:</b> ${esc(b.homework)}</div>`:'';
-  return `<div class="prev"><b>- Προηγούμενη φορά (${esc(d)}):</b> ${esc(t.length>90?t.slice(0,90)+'…':t)}</div>${hw}`;
+  return `<div class="prev"><b>- Προηγούμενη φορά (${esc(d)}):</b> ${fmtBody(cut(t))}</div>${hw}`;
 }
 function todayHw(c,dt){
   const e=items.find(i=>i.date===dt&&ck(i.cls)===ck(c));
@@ -485,7 +496,7 @@ function lessonsHtml(){
   for(let n=1;n<=7;n++){
     const c=sched[r+'-'+n];if(!c)continue;
     const done=items.some(i=>i.date===dt&&ck(i.cls)===ck(c));
-    rows+=`<button type="button" class="lesson${done?' done':''}${nl&&nl.n===n?' now':''}" data-ls="${esc(c)}" data-dt="${dt}"><span><b>${n}η ώρα</b> · ${esc(c)}${nl&&nl.n===n?`<em class="nowb">${nl.now?'Τώρα':'Επόμενη'}</em>`:''}</span><small>${done?'✓ Καταγράφηκε':'+ Νέα καταχώριση'}</small>${prevOf(c,dt)}${todayHw(c,dt)}${examLine(c,dt)}</button>`;
+    rows+=`<div style="cursor:default" class="lesson${done?' done':''}${nl&&nl.n===n?' now':''}" data-ls="${esc(c)}" data-dt="${dt}"><span><b>${n}η ώρα</b> · ${esc(c)}${nl&&nl.n===n?`<em class="nowb">${nl.now?'Τώρα':'Επόμενη'}</em>`:''}</span><small>${done?'✓ Καταγράφηκε':''}</small>${prevOf(c,dt)}${todayHw(c,dt)}${examLine(c,dt)}</div>`;
   }
   const ev=events[dt];
   const head=`<div class="ls-top"><h2 class="ls-h">${esc(fmt(dt))}</h2></div>`;
@@ -499,16 +510,6 @@ $('list').addEventListener('click',e=>{
   if(db){selDay=+db.dataset.day;renderSched();return}
   const eb=e.target.closest('[data-ev]');
   if(eb){openEvent(eb.dataset.ev);return}
-  const ls=e.target.closest('[data-ls]');
-  if(!ls)return;
-  const cls=ls.dataset.ls,dt=ls.dataset.dt;
-  const ex=items.find(i=>i.date===dt&&ck(i.cls)===ck(cls));
-  if(ex){openSheet(ex);return}
-  openSheet(null);
-  $('d').value=dt;
-  const o=[...$('c').options].find(x=>x.value&&x.value!=='__new'&&ck(x.value)===ck(cls));
-  if(o)$('c').value=o.value;else{$('c').value='__new';$('c').onchange();$('cn').value=cls}
-  $('b').focus();
 });
 const SYNCKEY='imerologio-synced-v1',DIRTYKEY='imerologio-dirty-v1';
 let col=null,syncOn=false,ready=false,shadow={},pushT=null,pushing=false,dirty=false,lastEdit=0;
